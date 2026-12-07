@@ -4,6 +4,14 @@ export const ALLOWED_EXTENSIONS = ['png', 'jpg', 'jpeg'];
 export const ALLOWED_MIME_TYPES = ['image/png', 'image/jpeg', 'image/jpg'];
 export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB per backend validate_file()
 
+/** The backend answers 401 when the login session is missing or expired. */
+function throwIfSignedOut(response) {
+  if (response.status !== 401) return;
+  const err = new Error('Your session may have expired. Please sign in again.');
+  err.code = 'UNAUTHENTICATED';
+  throw err;
+}
+
 export function validateImageFile(file) {
   if (!file) return 'No file selected.';
   const ext = (file.name.split('.').pop() || '').toLowerCase();
@@ -34,6 +42,7 @@ export async function streamSingleClassification(
     body: formData,
     signal,
   });
+  throwIfSignedOut(response);
 
   if (!response.ok) {
     let errorMessage = `Classification failed (${response.status})`;
@@ -101,6 +110,7 @@ export async function classifySingleSync(file) {
     method: 'POST',
     body: formData,
   });
+  throwIfSignedOut(response);
 
   const contentType = response.headers.get('content-type') || '';
   if (!contentType.includes('application/json')) {
@@ -134,6 +144,7 @@ export async function streamBatchClassification(
     body: formData,
     signal,
   });
+  throwIfSignedOut(response);
 
   if (!response.ok) {
     let msg = `Server error (${response.status})`;

@@ -151,6 +151,28 @@ Backend contract used by the React app (all pre-existing routes):
 | `/api/history` | GET `?limit=` / DELETE | List / clear (latest 30 kept per user) |
 | `/api/history/<id>` | DELETE | Delete one |
 
+### Mobile app API (Flutter)
+
+JSON endpoints for the mobile app, in `app/auth/api_routes.py` (the web UI still uses `/auth/*`):
+
+| Route | Method | Result |
+|---|---|---|
+| `/api/auth/login` | POST `{email, password}` | 200 `{user}` + session cookie, 401 on bad credentials |
+| `/api/auth/register` | POST `{email, password, role}` | 201 `{user}`, 400 (policy / role), 409 (email exists) |
+| `/api/auth/logout` | POST | 200 |
+| `/api/auth/me` | GET | 200 `{user}` or 401 |
+| `/api/health` | GET | 200 `{"status":"ok"}` (no login) |
+
+Role names: the app sends/receives `basic` / `advanced`; they map to the stored `general` / `researcher`.
+Any unauthenticated `/api/*` request returns JSON `401` instead of redirecting to the HTML login page
+(page routes still redirect).
+
+**Testing with a phone on the same Wi-Fi:** run `python run.py` (port 5000, all interfaces), allow inbound
+TCP 5000 in the firewall, and check `http://<PC-IP>:5000/api/health` in the phone's browser.
+
+**Production:** use HTTPS, set a fixed `SECRET_KEY`, a persistent `DATABASE_URL` and provide the model
+weights (see `.env.example`). Do not expose `run.py`, which runs in debug mode.
+
 ## 9. Model and weights
 
 Expected at `model_saved/MLRSNet/fold_1.pth` (a plain `state_dict` of

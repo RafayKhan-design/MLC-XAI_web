@@ -117,7 +117,7 @@ check('login rejects wrong password', '/auth/login' in url and b'Invalid email o
 
 # ---- protected API requires auth -----------------------------------------
 st, h, body, url = c.req('GET', '/api/history', headers={'Accept': 'application/json'})
-check('history requires login (redirects to login)', '/auth/login' in url or 'json' not in h.get('Content-Type', ''))
+check('history requires login (401)', st == 401, st)
 
 # ---- general user ---------------------------------------------------------
 g = Client()
@@ -200,7 +200,7 @@ check('researcher batch: per-image XAI streams for both images',
 # ---- logout ---------------------------------------------------------------
 r.req('GET', '/auth/logout')
 st, h, body, url = r.req('GET', '/api/history', headers={'Accept': 'application/json'})
-check('logout invalidates session', '/auth/login' in url or 'json' not in h.get('Content-Type', ''))
+check('logout invalidates session', st == 401, st)
 
 print(f'\n{len(PASSED)} passed, {len(FAILED)} failed')
 sys.exit(1 if FAILED else 0)

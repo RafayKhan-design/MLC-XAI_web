@@ -36,9 +36,34 @@ def create_app():
     # Register blueprints
     from app.auth.routes import auth_bp
     from app.prediction.routes import prediction_bp
+    from app.auth.api_routes import api_auth_bp
 
     app.register_blueprint(auth_bp, url_prefix='/auth')
+    app.register_blueprint(api_auth_bp, url_prefix='/api/auth')  # JSON auth for the mobile app
     app.register_blueprint(prediction_bp)
+
+    @app.route('/api/health')
+    def api_health():
+        """Unauthenticated liveness check (test connectivity from the phone)."""
+        from flask import jsonify
+        return jsonify({'status': 'ok'})
+
+    @login_manager.unauthorized_handler
+    def unauthorized():
+        # API clients (the mobile app) need a real 401, not a redirect to an
+        # HTML login page. Page navigations keep the original behaviour.
+        from flask import request, jsonify, redirect, flash
+        from flask_login.utils import login_url
+        if request.path.startswith('/api/'):
+            # 'message' is read by the mobile app, 'error' by the web pages.
+            return jsonify({
+                'success': False,
+                'message': 'Authentication required.',
+                'error': 'Your session may have expired. Please sign in again.',
+            }), 401
+        if login_manager.login_message:
+            flash(login_manager.login_message, login_manager.login_message_category)
+        return redirect(login_url(login_manager.login_view, request.url))
 
     # User loader for Flask-Login
     from app.models import User
