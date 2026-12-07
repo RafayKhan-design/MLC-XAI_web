@@ -218,7 +218,7 @@ Route `/analytics` (the old `/dashboard` URL redirects there). It shows your lat
 - **Filters:** time range (All / 7 days / 24 h) and a minimum-confidence slider; every active filter is a removable chip with **Clear all**.
 - **Click to cross-filter:** click a class bar / donut slice / legend row, a confidence column, or a day on the timeline – the other charts, the four KPI numbers (which count to their new values) and the "most frequent class" line all update; unselected marks dim.
 - **Views:** class chart as Bars, Donut or an accessible Table; timeline as predictions per day or average confidence per day (crosshair + tooltip with the top classes of that day).
-- **Tooltips** on every chart (counts, share, average confidence, top classes) and a **PNG download** per chart.
+- **Tooltips** on every chart (counts, share, average confidence, top classes).
 - Class colours follow the class, not its rank, so filtering never repaints a class. Palette checked with the dataviz validator (light and dark); the light-mode low-contrast warning is covered by the legend labels and the table view.
 
 ### 12b. Password policy

@@ -4,7 +4,6 @@ import {
   ArrowRight,
   BarChart3,
   CheckCircle2,
-  Download,
   Layers,
   MousePointerClick,
   Scan,
@@ -84,23 +83,6 @@ function topClassesText(rows, n = 3) {
     .join(', ');
 }
 
-function downloadCanvas(canvas, filename, background) {
-  if (!canvas) return;
-  const out = document.createElement('canvas');
-  out.width = canvas.width;
-  out.height = canvas.height;
-  const ctx = out.getContext('2d');
-  ctx.fillStyle = background;
-  ctx.fillRect(0, 0, out.width, out.height);
-  ctx.drawImage(canvas, 0, 0);
-  const a = document.createElement('a');
-  a.href = out.toDataURL('image/png');
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-}
-
 function Segmented({ label, value, options, onChange }) {
   return (
     <div
@@ -127,7 +109,7 @@ function Segmented({ label, value, options, onChange }) {
   );
 }
 
-function ChartCard({ title, hint, actions, children, onDownload, testId }) {
+function ChartCard({ title, hint, actions, children, testId }) {
   return (
     <section
       data-testid={testId}
@@ -140,17 +122,6 @@ function ChartCard({ title, hint, actions, children, onDownload, testId }) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {actions}
-          {onDownload && (
-            <button
-              type="button"
-              aria-label={`Download ${title} as PNG`}
-              title="Download PNG"
-              onClick={onDownload}
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--secondary)] hover:bg-[var(--hover)] hover:text-[var(--text)]"
-            >
-              <Download size={15} />
-            </button>
-          )}
         </div>
       </div>
       {children}
@@ -530,7 +501,6 @@ export function AnalyticsPage() {
     });
   }, [derived, cls, bin, day, mode, isDark, metric, classColorIndex]);
 
-  const surface = isDark ? '#0f172a' : '#ffffff';
   const emptySelection = hasData && derived.kpi.total === 0;
 
   return (
@@ -684,9 +654,6 @@ export function AnalyticsPage() {
               testId="chart-classes"
               title="Predicted classes"
               hint="Click to filter by class"
-              onDownload={
-                classView === 'table' ? undefined : () => downloadCanvas(classCanvasRef.current, 'predicted-classes.png', surface)
-              }
               actions={
                 <Segmented
                   label="Class chart type"
@@ -774,7 +741,6 @@ export function AnalyticsPage() {
               testId="chart-confidence"
               title="Confidence distribution"
               hint="Click a column to filter by confidence range"
-              onDownload={() => downloadCanvas(confCanvasRef.current, 'confidence-distribution.png', surface)}
             >
               <div className="relative h-64 sm:h-72">
                 <canvas ref={confCanvasRef} aria-label="Confidence distribution chart" role="img" />
@@ -786,7 +752,6 @@ export function AnalyticsPage() {
             testId="chart-timeline"
             title="Activity over time"
             hint="Hover for details · click a point to filter by day"
-            onDownload={() => downloadCanvas(dayCanvasRef.current, 'activity-over-time.png', surface)}
             actions={
               <Segmented
                 label="Timeline metric"

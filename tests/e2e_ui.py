@@ -257,8 +257,6 @@ with sync_playwright() as p:
     pg.get_by_role('button', name='Avg confidence', exact=True).click(); pg.wait_for_timeout(700)
     ok('analytics: timeline metric toggle switches to average confidence', pg.get_by_role('button', name='Avg confidence', exact=True).get_attribute('aria-pressed')=='true')
     cb=pg.get_by_test_id('chart-timeline').locator('canvas').bounding_box(); pg.mouse.move(cb['x']+cb['width']*0.5, cb['y']+cb['height']*0.5); pg.wait_for_timeout(300)
-    with pg.expect_download(timeout=15000) as dlc: pg.get_by_role('button', name='Download Activity over time as PNG').click()
-    ok('analytics: chart PNG download works', dlc.value.suggested_filename.endswith('.png'), dlc.value.suggested_filename)
     pg.goto(BASE+'/dashboard'); pg.wait_for_url('**/analytics', timeout=8000)
     ok('old /dashboard URL redirects to /analytics', pg.url.endswith('/analytics'))
 
