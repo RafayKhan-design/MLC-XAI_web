@@ -1,0 +1,643 @@
+{% extends "base.html" %}
+
+{% block title %}Classify Satellite Imagery - MLC-XAI{% endblock %}
+
+{% block content %}
+<style>
+    /* Layout flow: centered upload first, two columns after results (lg+) */
+    #classifyLayout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; max-width: 36rem; margin-left: auto; margin-right: auto; }
+    #classifyLayout.has-results { max-width: 80rem; }
+    #resultsCol { display: none; scroll-margin-top: 5rem; }
+    #classifyLayout.has-results #resultsCol { display: block; animation: resultsIn .6s ease-out both; }
+    @media (min-width: 1024px) {
+        #classifyLayout {
+            grid-template-columns: minmax(0, 1fr) minmax(0, 0fr);
+            column-gap: 0; row-gap: 2rem;
+            transition: max-width .7s cubic-bezier(.4,0,.2,1), grid-template-columns .7s cubic-bezier(.4,0,.2,1), column-gap .7s cubic-bezier(.4,0,.2,1);
+        }
+        #classifyLayout.has-results { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 2rem; }
+        #uploadCol, #resultsCol { align-self: start; }
+    }
+    #classifyLayout .full-row { grid-column: 1 / -1; min-width: 0; }
+    @keyframes resultsIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+    @keyframes cardIn { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+    .xai-card-in { animation: cardIn .35s ease-out; }
+    @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+    .skeleton { background: linear-gradient(90deg, rgba(30,41,59,.9) 25%, rgba(51,65,85,.9) 50%, rgba(30,41,59,.9) 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+    /* Perfectly round ring: glow comes from a round wrapper, not an SVG filter (which clips to a square) */
+    .ring-wrap { border-radius: 50%; background: rgba(15,23,42,.45); box-shadow: 0 0 36px rgba(6,182,212,.22); }
+    .ring-wrap svg { overflow: visible; }
+    @media (prefers-reduced-motion: reduce) {
+        #classifyLayout, #classifyLayout * { transition: none !important; animation: none !important; }
+    }
+</style>
+
+<div class="min-h-screen py-8 sm:py-12 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+        <!-- Header -->
+        <div class="mb-8 sm:mb-12 text-center">
+            <h1 class="text-3xl md:text-5xl font-black text-white mb-3 sm:mb-4 break-words">Satellite Image Classification</h1>
+            {% if current_user.is_researcher %}
+            <p class="text-slate-300 text-base sm:text-lg max-w-2xl mx-auto">Upload a satellite scene to instantly get predictions and explainable AI insights</p>
+            {% else %}
+            <p class="text-slate-300 text-base sm:text-lg max-w-2xl mx-auto">Upload a satellite scene to instantly get its predicted scene class</p>
+            {% endif %}
+        </div>
+
+        <div id="classifyLayout">
+
+            <!-- Upload column -->
+            <div id="uploadCol" class="min-w-0">
+                <div class="rounded-2xl p-5 sm:p-8 backdrop-blur-md border border-white/10 bg-slate-900/50 shadow-xl">
+                    <h2 class="text-xl sm:text-2xl font-bold text-white mb-5 sm:mb-6">Upload Satellite Image</h2>
+
+                    <form id="uploadForm" enctype="multipart/form-data">
+                        <div id="dropZone" role="button" tabindex="0" aria-label="Choose a satellite image to upload" class="relative focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 border-2 border-dashed border-cyan-500/30 hover:border-cyan-500/60 rounded-xl p-6 sm:p-12 text-center cursor-pointer transition-all bg-gradient-to-br from-cyan-600/5 to-blue-600/5 group">
+                            <input type="file" id="fileInput" name="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg,image/jpg" class="hidden">
+
+                            <div class="space-y-4">
+                                <div class="relative h-16 w-16 mx-auto">
+                                    <svg class="absolute inset-0 w-16 h-16 text-cyan-400 opacity-0 group-hover:opacity-100 transition" fill="currentColor" viewBox="0 0 24 24">
+                                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/>
+                                    </svg>
+                                    <svg class="absolute inset-0 w-16 h-16 text-slate-400 group-hover:opacity-0 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 16v-4m0-4v4m4-4h-4m-4 0h4M3 8a2 2 0 012-2h2l1-1h4l1 1h2a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V8z"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <p class="text-base sm:text-lg font-semibold text-slate-100">Drag &amp; drop your image</p>
+                                    <p class="text-sm text-slate-400 mt-1">or click to browse files</p>
+                                </div>
+                                <p class="text-xs text-slate-500">PNG, JPG, JPEG • Max 10MB</p>
+                            </div>
+
+                            <!-- Overlay: only during upload / classification -->
+                            <div id="uploadLoader" class="hidden absolute inset-0 flex items-center justify-center bg-slate-900/80 rounded-xl backdrop-blur-sm">
+                                <div class="text-center">
+                                    <div class="inline-block">
+                                        <div class="w-12 h-12 border-4 border-slate-700 border-t-cyan-500 rounded-full animate-spin"></div>
+                                    </div>
+                                    <p class="text-white font-semibold mt-3">Analyzing...</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Preview directly beneath the dropzone -->
+                        <div id="preview" class="hidden mt-5 p-3 sm:p-4 rounded-xl bg-slate-800/30 border border-slate-700/50">
+                            <img id="previewImage" class="w-full h-auto rounded-lg max-h-96 object-contain" alt="Preview">
+                            <p id="fileName" class="text-center text-sm text-slate-400 mt-3 break-all"></p>
+                        </div>
+
+                        <button type="submit" id="submitBtn" disabled
+                                class="w-full mt-5 px-6 py-3 bg-gradient-to-r from-cyan-500 to-sky-500 hover:from-cyan-600 hover:to-sky-600 text-white font-semibold rounded-lg transition shadow-lg shadow-cyan-500/30 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed group">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                            <span>Classify Image</span>
+                        </button>
+
+                        <div id="statusMessage" class="hidden mt-4 p-4 rounded-lg bg-red-950/50 border border-red-500/50 text-red-200 break-words">
+                            <p id="statusText"></p>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Results column -->
+            <div id="resultsCol" class="min-w-0">
+                <div id="classificationResults" class="rounded-2xl p-5 sm:p-8 backdrop-blur-md border border-white/10 bg-slate-900/50 shadow-xl">
+                    <h2 class="text-xl sm:text-2xl font-bold text-white mb-6 text-center">Classification Result</h2>
+
+                    <!-- Confidence ring -->
+                    <div class="flex justify-center mb-6">
+                        <div class="ring-wrap relative w-44 h-44 sm:w-48 sm:h-48">
+                            <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 120 120">
+                                <circle cx="60" cy="60" r="55" fill="none" stroke="rgba(71, 85, 105, 0.35)" stroke-width="8"/>
+                                <circle id="progressRing" cx="60" cy="60" r="55" fill="none" stroke="url(#ringGradient)" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 346" style="transition: stroke-dasharray 0.8s ease;"/>
+                                <defs>
+                                    <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" style="stop-color: #22d3ee; stop-opacity: 1"/>
+                                        <stop offset="100%" style="stop-color: #0ea5e9; stop-opacity: 1"/>
+                                    </linearGradient>
+                                </defs>
+                            </svg>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                <p class="text-4xl font-black text-cyan-400"><span id="ringConfidencePercent">0</span><span class="text-2xl">%</span></p>
+                                <p class="text-sm text-slate-400 mt-1">Confidence</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Top prediction -->
+                    <div class="p-4 sm:p-6 rounded-xl bg-gradient-to-r from-cyan-600/10 to-blue-600/10 border border-cyan-500/20">
+                        <p class="text-sm font-semibold text-cyan-400 mb-2">TOP PREDICTION</p>
+                        <p id="predictedClass" class="text-2xl sm:text-3xl font-black text-white mb-3 break-words">--</p>
+                        <div class="flex items-center gap-3">
+                            <div class="flex-1 bg-slate-800/50 rounded-full h-2 overflow-hidden">
+                                <div id="confidenceBar" class="h-full bg-gradient-to-r from-cyan-500 to-sky-500 w-0 transition-all duration-700"></div>
+                            </div>
+                            <p id="confidenceText" class="text-sm font-semibold text-cyan-400">0%</p>
+                        </div>
+                    </div>
+
+                    <!-- Top 5 -->
+                    <div id="probabilitySection" class="mt-6">
+                        <p class="text-sm font-semibold text-slate-300 mb-4">Probability Distribution</p>
+                        <div id="probabilityBars" class="space-y-3"></div>
+                    </div>
+
+                    <!-- Stats -->
+                    <div class="grid grid-cols-2 gap-3 sm:gap-4 mt-6">
+                        <div class="p-3 sm:p-4 rounded-lg bg-slate-800/30 border border-slate-700/50">
+                            <p class="text-xs text-slate-400 mb-1">Scene Classes</p>
+                            <p class="text-xl sm:text-2xl font-bold text-cyan-400">46</p>
+                        </div>
+                        <div class="p-3 sm:p-4 rounded-lg bg-slate-800/30 border border-slate-700/50">
+                            <p class="text-xs text-slate-400 mb-1">Model Accuracy</p>
+                            <p class="text-xl sm:text-2xl font-bold text-cyan-400">97%</p>
+                        </div>
+                        <div class="p-3 sm:p-4 rounded-lg bg-slate-800/30 border border-slate-700/50">
+                            <p class="text-xs text-slate-400 mb-1">XAI Methods</p>
+                            <p class="text-xl sm:text-2xl font-bold text-cyan-400">9</p>
+                        </div>
+                        <div class="p-3 sm:p-4 rounded-lg bg-slate-800/30 border border-slate-700/50">
+                            <p class="text-xs text-slate-400 mb-1">Training Data</p>
+                            <p class="text-xl sm:text-2xl font-bold text-cyan-400">109K</p>
+                        </div>
+                    </div>
+
+                    {% if not current_user.is_researcher %}
+                    <div class="mt-6 pt-6 border-t border-slate-700/50">
+                        <p class="text-sm text-slate-400">Your account is a <span class="text-slate-200 font-semibold">General User</span> account: you get the classification result. Explainability (heatmaps and explanations) is available to Researchers.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if current_user.is_researcher %}
+            <!-- XAI card: full width below -->
+            <div id="xaiResults" class="full-row hidden rounded-2xl p-5 sm:p-8 backdrop-blur-md border border-white/10 bg-slate-900/50 shadow-xl">
+                <h2 class="text-xl sm:text-2xl font-bold text-white mb-4">Explainable AI Insights</h2>
+
+                <div id="xaiProgress" class="mb-5">
+                    <div class="flex items-center justify-between text-sm text-slate-300 mb-2 gap-3">
+                        <span id="xaiProgressText">Generating explanations&hellip; 0 / 9</span>
+                    </div>
+                    <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                        <div id="xaiProgressBar" class="h-full w-0 bg-gradient-to-r from-cyan-500 to-sky-500 transition-all duration-500"></div>
+                    </div>
+                </div>
+
+                <div id="xaiGallery" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6"></div>
+            </div>
+            {% endif %}
+
+            <!-- History -->
+            <div class="full-row">
+                {% include 'partials/history.html' %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Lightbox Modal -->
+<div id="lightbox" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div class="relative max-w-4xl max-h-[90vh]">
+        <img id="lightboxImage" src="" alt="Enlarged view" class="max-w-full max-h-[90vh] object-contain rounded-lg">
+        <button id="closeLightbox" aria-label="Close" class="absolute top-4 right-4 bg-red-600 hover:bg-red-700 text-white rounded-full p-2 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+        </button>
+    </div>
+</div>
+
+<script>
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const preview = document.getElementById('preview');
+    const previewImage = document.getElementById('previewImage');
+    const submitBtn = document.getElementById('submitBtn');
+    const uploadForm = document.getElementById('uploadForm');
+    const uploadLoader = document.getElementById('uploadLoader');
+
+    // Drag and drop
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, preventDefaults, false);
+    });
+
+    function preventDefaults(e) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+        dropZone.addEventListener(eventName, () => dropZone.classList.add('border-cyan-500/60'), false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, () => dropZone.classList.remove('border-cyan-500/60'), false);
+    });
+
+    dropZone.addEventListener('drop', handleDrop, false);
+    dropZone.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
+    });
+
+    function handleDrop(e) {
+        const dt = e.dataTransfer;
+        const files = dt.files;
+        fileInput.files = files;
+        handleFile();
+    }
+
+    fileInput.addEventListener('change', handleFile);
+
+    function handleFile() {
+        const file = fileInput.files[0];
+        if (!file) return;
+
+        const statusMessage = document.getElementById('statusMessage');
+        const statusText = document.getElementById('statusText');
+        statusMessage.classList.add('hidden');
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+        if (!['png', 'jpg', 'jpeg'].includes(ext)) {
+            statusText.textContent = 'Please choose a PNG or JPG image.';
+            statusMessage.classList.remove('hidden');
+            fileInput.value = '';
+            return;
+        }
+        if (file.size > 10 * 1024 * 1024) {
+            statusText.textContent = 'This image is larger than 10 MB. Please choose a smaller file.';
+            statusMessage.classList.remove('hidden');
+            fileInput.value = '';
+            return;
+        }
+        
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            previewImage.onerror = () => {
+                preview.classList.add('hidden');
+                submitBtn.disabled = true;
+                statusText.textContent = 'This file could not be read as an image. Please choose another one.';
+                statusMessage.classList.remove('hidden');
+            };
+            previewImage.src = e.target.result;
+            preview.classList.remove('hidden');
+            document.getElementById('fileName').textContent = file.name;
+            submitBtn.disabled = false;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    // ---- Run state / helpers ----
+    const layout = document.getElementById('classifyLayout');
+    const XAI_METHODS = [
+        ['saliency', 'Saliency Map'],
+        ['gradient_input', 'Gradient × Input'],
+        ['deeplift', 'DeepLIFT'],
+        ['integrated_gradients', 'Integrated Gradients'],
+        ['smoothgrad', 'SmoothGrad'],
+        ['shap', 'SHAP'],
+        ['score_cam', 'Score-CAM'],
+        ['occlusion', 'Occlusion'],
+        ['lime', 'LIME']
+    ];
+    const XAI_LABELS = Object.fromEntries(XAI_METHODS);
+    let currentController = null;
+    let xaiTotal = 9;
+    let xaiDone = 0;
+
+    function prettyClass(name) {
+        return String(name || '').replace(/_/g, ' ');
+    }
+
+    function openLightbox(src) {
+        const lb = document.getElementById('lightbox');
+        const lbImg = document.getElementById('lightboxImage');
+        if (lb && lbImg) { lbImg.src = src; lb.classList.remove('hidden'); }
+    }
+
+    function updateXaiProgress(finished) {
+        const text = document.getElementById('xaiProgressText');
+        const bar = document.getElementById('xaiProgressBar');
+        if (!text || !bar) return;
+        bar.style.width = `${Math.min(100, (xaiDone / xaiTotal) * 100)}%`;
+        if (finished && xaiDone >= xaiTotal) {
+            text.textContent = `All ${xaiTotal} explanations ready`;
+        } else if (finished) {
+            text.textContent = `${xaiDone} / ${xaiTotal} explanations completed`;
+        } else {
+            text.textContent = `Generating explanations… ${xaiDone} / ${xaiTotal}`;
+        }
+    }
+
+    function resetForNewRun() {
+        if (currentController) { currentController.abort(); currentController = null; }
+        xaiDone = 0;
+        xaiTotal = 9;
+
+        document.getElementById('predictedClass').textContent = '--';
+        document.getElementById('confidenceText').textContent = '0%';
+        document.getElementById('confidenceBar').style.width = '0%';
+        document.getElementById('ringConfidencePercent').textContent = '0';
+        document.getElementById('progressRing').style.strokeDasharray = '0 346';
+        document.getElementById('probabilityBars').innerHTML = '';
+        document.getElementById('probabilitySection').classList.remove('hidden');
+
+        const xaiResults = document.getElementById('xaiResults');
+        if (xaiResults) {
+            xaiResults.classList.add('hidden');
+            document.getElementById('xaiGallery').innerHTML = '';
+            const summary = document.getElementById('xaiSummary');
+            if (summary) summary.remove();
+            const prog = document.getElementById('xaiProgress');
+            if (prog) prog.classList.remove('hidden');
+            updateXaiProgress(false);
+        }
+    }
+
+    function renderTop5(top5) {
+        const section = document.getElementById('probabilitySection');
+        const box = document.getElementById('probabilityBars');
+        box.innerHTML = '';
+        if (!Array.isArray(top5) || !top5.length) {
+            section.classList.add('hidden');
+            return;
+        }
+        section.classList.remove('hidden');
+        top5.forEach((item, i) => {
+            const pct = Math.max(0, Math.min(100, Number(item.confidence) || 0));
+            const row = document.createElement('div');
+            const head = document.createElement('div');
+            head.className = 'flex items-baseline justify-between gap-3 text-sm mb-1';
+            const name = document.createElement('span');
+            name.className = 'min-w-0 break-words ' + (i === 0 ? 'text-white font-semibold' : 'text-slate-300');
+            name.textContent = prettyClass(item.class_name);
+            const val = document.createElement('span');
+            val.className = 'shrink-0 tabular-nums ' + (i === 0 ? 'text-cyan-400 font-semibold' : 'text-slate-400');
+            val.textContent = pct.toFixed(1) + '%';
+            head.append(name, val);
+            const track = document.createElement('div');
+            track.className = 'h-2 rounded-full bg-slate-800/70 overflow-hidden';
+            const fill = document.createElement('div');
+            fill.className = 'prob-fill h-full rounded-full transition-all duration-700 ' + (i === 0 ? 'bg-gradient-to-r from-cyan-500 to-sky-500' : 'bg-slate-500');
+            fill.style.width = '0%';
+            fill.dataset.w = pct;
+            track.appendChild(fill);
+            row.append(head, track);
+            box.appendChild(row);
+        });
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            box.querySelectorAll('.prob-fill').forEach(f => { f.style.width = f.dataset.w + '%'; });
+        }));
+    }
+
+    function buildSkeletons() {
+        const xaiResults = document.getElementById('xaiResults');
+        const gallery = document.getElementById('xaiGallery');
+        if (!xaiResults || !gallery) return;
+        gallery.innerHTML = '';
+        XAI_METHODS.forEach(([key, label]) => {
+            const card = document.createElement('div');
+            card.dataset.xaiKey = key;
+            card.dataset.state = 'pending';
+            card.className = 'rounded-lg overflow-hidden bg-slate-800/30 border border-slate-700/50 transition-all group min-w-0';
+            card.innerHTML = `
+                <div class="xai-media relative aspect-square overflow-hidden bg-slate-900">
+                    <div class="skeleton absolute inset-0"></div>
+                    <div class="absolute inset-0 flex items-center justify-center text-xs text-slate-500">Waiting&hellip;</div>
+                </div>
+                <div class="p-3">
+                    <p class="xai-label text-sm font-semibold text-slate-300"></p>
+                    <p class="xai-explain text-xs leading-snug text-slate-400 mt-1"></p>
+                </div>`;
+            card.querySelector('.xai-label').textContent = label;
+            gallery.appendChild(card);
+        });
+        xaiResults.classList.remove('hidden');
+        updateXaiProgress(false);
+    }
+
+    // ---- Submit / stream ----
+    uploadForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const statusMessage = document.getElementById('statusMessage');
+        const statusText = document.getElementById('statusText');
+        const uploadLoaderText = uploadLoader.querySelector('p');
+        statusMessage.classList.add('hidden');
+
+        if (!fileInput.files[0]) {
+            statusText.textContent = 'Please select a file first';
+            statusMessage.classList.remove('hidden');
+            return;
+        }
+
+        resetForNewRun();
+        uploadLoader.classList.remove('hidden');
+        uploadLoaderText.textContent = 'Uploading...';
+        submitBtn.disabled = true;
+
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+        const apiUrl = '{{ url_for("prediction.classify_image_stream") }}';
+
+        const controller = new AbortController();
+        currentController = controller;
+        const timeoutId = setTimeout(() => controller.abort(), 300000);
+
+        try {
+            const response = await fetch(apiUrl, { method: 'POST', body: formData, signal: controller.signal });
+            clearTimeout(timeoutId);
+
+            if (!response.ok) {
+                let errorMessage = 'Classification failed (' + response.status + ')';
+                try {
+                    const errorData = await response.json();
+                    if (errorData.error) errorMessage = errorData.error;
+                } catch (err) {}
+                throw new Error(errorMessage);
+            }
+
+            const contentType = response.headers.get('content-type');
+            if (!contentType || !contentType.includes('text/event-stream')) {
+                throw new Error('Server did not return a proper stream response (got ' + contentType + '). You might not be logged in.');
+            }
+
+            uploadLoaderText.textContent = 'Classifying...';
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = '';
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                if (controller !== currentController) break; // superseded by a newer run
+
+                buffer += decoder.decode(value, { stream: true });
+                const lines = buffer.split('\n');
+                buffer = lines[lines.length - 1];
+
+                for (let i = 0; i < lines.length - 1; i++) {
+                    const line = lines[i];
+                    if (!line.startsWith('data: ')) continue;
+                    let json;
+                    try { json = JSON.parse(line.substring(6)); }
+                    catch (err) { console.error('Failed to parse event:', err); continue; }
+
+                    if (json.type === 'result') {
+                        if (window.refreshHistory) window.refreshHistory();
+                        uploadLoader.classList.add('hidden');
+                        submitBtn.disabled = false;
+                        displayClassificationResult(json);
+                        if (window.innerWidth < 1024) {
+                            document.getElementById('resultsCol').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }
+                        if (json.xai_available !== false) {
+                            xaiTotal = json.xai_total || 9;
+                            buildSkeletons();
+                        }
+                    } else if (json.type === 'xai') {
+                        displayXaiResult(json.key, json.image, json.explanation);
+                    } else if (json.type === 'xai_explanations') {
+                        applyFinalExplanations(json);
+                    } else if (json.type === 'done') {
+                        uploadLoader.classList.add('hidden');
+                        updateXaiProgress(true);
+                    }
+                }
+            }
+            if (controller === currentController) updateXaiProgress(true);
+        } catch (error) {
+            clearTimeout(timeoutId);
+            if (controller !== currentController) return; // aborted by a newer run
+            console.error('Error:', error);
+            statusText.textContent = error.name === 'AbortError' ? 'The request timed out. Please try again.' : (error.message || 'Error during classification');
+            statusMessage.classList.remove('hidden');
+        } finally {
+            if (controller === currentController) {
+                uploadLoader.classList.add('hidden');
+                submitBtn.disabled = false;
+            }
+        }
+    });
+
+    function displayClassificationResult(data) {
+        const confidence = Math.round(data.confidence);
+        document.getElementById('predictedClass').textContent = prettyClass(data.class_name);
+        document.getElementById('confidenceText').textContent = `${confidence}%`;
+        document.getElementById('ringConfidencePercent').textContent = confidence;
+        renderTop5(data.top5);
+
+        layout.classList.add('has-results');
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            document.getElementById('confidenceBar').style.width = `${confidence}%`;
+            const circumference = 2 * Math.PI * 55;
+            document.getElementById('progressRing').style.strokeDasharray = `${(confidence / 100) * circumference} ${circumference}`;
+        }));
+    }
+
+    function displayXaiResult(key, b64Image, explanation) {
+        const xaiGallery = document.getElementById('xaiGallery');
+        const xaiResults = document.getElementById('xaiResults');
+        if (!xaiGallery || !xaiResults) return;
+        const label = XAI_LABELS[key] || key;
+
+        let card = xaiGallery.querySelector(`[data-xai-key="${key}"]`);
+        if (!card) {
+            card = document.createElement('div');
+            card.dataset.xaiKey = key;
+            card.dataset.state = 'pending';
+            card.className = 'rounded-lg overflow-hidden bg-slate-800/30 border border-slate-700/50 transition-all group min-w-0';
+            card.innerHTML = `
+                <div class="xai-media relative aspect-square overflow-hidden bg-slate-900"></div>
+                <div class="p-3">
+                    <p class="xai-label text-sm font-semibold text-slate-300"></p>
+                    <p class="xai-explain text-xs leading-snug text-slate-400 mt-1"></p>
+                </div>`;
+            card.querySelector('.xai-label').textContent = label;
+            xaiGallery.appendChild(card);
+            xaiResults.classList.remove('hidden');
+        }
+
+        const media = card.querySelector('.xai-media');
+        let img = media.querySelector('img');
+        if (!img) {
+            media.innerHTML = '';
+            img = document.createElement('img');
+            img.alt = label;
+            img.className = 'w-full h-full object-cover cursor-pointer group-hover:scale-105 transition-transform duration-300';
+            img.addEventListener('click', () => openLightbox(img.src));
+            media.appendChild(img);
+        }
+        img.src = 'data:image/png;base64,' + b64Image; // always (re)set the image
+        if (card.dataset.state !== 'done') {
+            card.dataset.state = 'done';
+            card.classList.add('xai-card-in', 'hover:border-cyan-500/50');
+            xaiDone++;
+            updateXaiProgress(false);
+        }
+
+        if (explanation) {
+            const textEl = card.querySelector('.xai-explain');
+            if (textEl) {
+                textEl.textContent = explanation.interpretation || '';
+                if (explanation.what_it_does) textEl.title = explanation.what_it_does;
+            }
+        }
+    }
+
+    function applyFinalExplanations(data) {
+        const xaiGallery = document.getElementById('xaiGallery');
+        if (!xaiGallery) return;
+        Object.entries(data.methods || {}).forEach(([key, text]) => {
+            const textEl = xaiGallery.querySelector(`[data-xai-key="${key}"] .xai-explain`);
+            if (textEl && text) textEl.textContent = text;
+        });
+
+        let summaryEl = document.getElementById('xaiSummary');
+        if (!summaryEl) {
+            summaryEl = document.createElement('div');
+            summaryEl.id = 'xaiSummary';
+            summaryEl.className = 'mb-4 text-sm leading-snug text-slate-300 break-words';
+            xaiGallery.parentNode.insertBefore(summaryEl, xaiGallery);
+        }
+        const source = data.source === 'ai-vision'
+            ? `Written at run time by ${data.model}, which looked at each heatmap's highlighted area.`
+            : data.source === 'ai'
+                ? `Written at run time by ${data.model} from measurements of each heatmap.`
+                : 'Generated from measurements of each heatmap.';
+        summaryEl.innerHTML = '';
+        const p = document.createElement('p');
+        p.textContent = data.summary || '';
+        const note = document.createElement('p');
+        note.className = 'text-xs text-slate-500 mt-1';
+        note.textContent = source;
+        summaryEl.append(p, note);
+    }
+
+    // Lightbox functionality
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImage = document.getElementById('lightboxImage');
+    const closeLightbox = document.getElementById('closeLightbox');
+
+    if (closeLightbox) {
+        closeLightbox.addEventListener('click', function() {
+            lightbox.classList.add('hidden');
+        });
+
+        lightbox.addEventListener('click', function(e) {
+            if (e.target === lightbox) {
+                lightbox.classList.add('hidden');
+            }
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && !lightbox.classList.contains('hidden')) {
+                lightbox.classList.add('hidden');
+            }
+        });
+    }
+</script>
+{% endblock %}

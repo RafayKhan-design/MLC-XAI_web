@@ -1,0 +1,355 @@
+{% extends "base.html" %}
+
+{% block title %}MLRSNet - Remote Sensing Classification{% endblock %}
+
+{% block content %}
+
+<!-- Hero Section with Parallax Background -->
+<section class="hero-section relative min-h-screen py-20 overflow-hidden flex items-center justify-center">
+    <!-- Animated Background -->
+    <div class="hero-bg absolute inset-0 z-0">
+        <div id="hero-image" class="absolute inset-0 bg-cover bg-center opacity-40" style="background-image: url('https://images.unsplash.com/photo-1446776653964-20c1d3a81b06?w=1200&h=800&fit=crop');">
+            <div class="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-slate-950"></div>
+        </div>
+        <!-- Animated Grid -->
+        <div class="absolute inset-0 grid-bg"></div>
+    </div>
+
+    <!-- Animated Orbs -->
+    <div class="absolute top-20 left-10 w-48 h-48 bg-sky-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob"></div>
+    <div class="absolute bottom-20 right-10 w-48 h-48 bg-green-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-2000"></div>
+    <div class="absolute top-1/2 left-1/2 w-48 h-48 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl opacity-10 animate-blob animation-delay-4000"></div>
+
+    <!-- Hero Content -->
+    <div class="relative z-10 max-w-5xl mx-auto text-center px-4 space-y-6 sm:space-y-8">
+        <!-- Animated Title -->
+        <h1 class="hero-title text-4xl md:text-5xl lg:text-6xl font-black text-white mb-6 leading-tight font-space-grotesk" style="letter-spacing: -0.02em; text-shadow: 0 4px 24px rgba(0, 0, 0, 0.95), 0 0 40px rgba(6, 182, 212, 0.25);">
+            <span class="hero-title-line block">
+                <span class="word-reveal hero-word-classify">Classify</span>
+                <span class="word-reveal animation-delay-200 hero-word-satellite">Satellite</span>
+                <span class="word-reveal animation-delay-400 hero-word-imagery text-cyan-400">Imagery</span>
+            </span>
+            <span class="hero-title-line block mt-1">
+                <span class="word-reveal animation-delay-600">Instantly</span>
+            </span>
+        </h1>
+
+        <!-- Subtext -->
+        <p class="subtitle text-lg md:text-xl text-slate-300 max-w-2xl mx-auto leading-relaxed fade-in animation-delay-1000">
+            Powered by deep learning and explainable AI. Understand exactly why your model makes predictions.
+        </p>
+
+        <!-- CTA Buttons -->
+        <div class="flex flex-col sm:flex-row gap-4 justify-center items-center pt-4 fade-in animation-delay-1400">
+            <a href="{% if current_user.is_authenticated %}{{ url_for('prediction.single') }}{% else %}{{ url_for('auth.signup') }}{% endif %}" class="btn-primary btn-lg group">
+                <span>Get Started</span>
+                <svg class="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                </svg>
+            </a>
+            <a href="#how-it-works" class="btn-secondary btn-lg">
+                Try Demo
+            </a>
+        </div>
+
+        <!-- Scroll Indicator -->
+        <div class="pt-8 fade-in animation-delay-1800">
+            <div class="animate-bounce">
+                <svg class="w-6 h-6 text-sky-400 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/>
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <!-- Parallax scroll effect -->
+    <script>
+        let heroImage = document.getElementById('hero-image');
+        if (window.innerWidth > 768) {
+            window.addEventListener('scroll', () => {
+                let scrollValue = window.scrollY;
+                heroImage.style.transform = `translateY(${scrollValue * 0.5}px)`;
+            });
+        }
+    </script>
+</section>
+
+<!-- Image Slideshow Section -->
+<section class="relative py-14 sm:py-24 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
+    <div class="max-w-6xl mx-auto px-4">
+        <div class="text-center mb-12">
+            <h2 class="text-3xl md:text-4xl font-bold text-white mb-4">Real-World Applications</h2>
+            <p class="text-slate-400">See what satellite imagery classification can do</p>
+        </div>
+
+        <div class="relative rounded-2xl overflow-hidden gallery-container">
+            <!-- Slideshow -->
+            <div class="gallery-wrapper">
+                <div class="gallery-slide" style="background-image: url('https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?w=1200&h=600&fit=crop');">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end p-4 sm:p-8 pb-10 sm:pb-8">
+                        <div>
+                            <h3 class="text-2xl font-bold text-white">Urban Classification</h3>
+                            <p class="text-slate-300">Analyze city sprawl and infrastructure</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="gallery-slide" style="background-image: url('https://images.unsplash.com/photo-1449844908441-8829872d2607?w=1200&h=600&fit=crop');">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end p-4 sm:p-8 pb-10 sm:pb-8">
+                        <div>
+                            <h3 class="text-2xl font-bold text-white">Agricultural Monitoring</h3>
+                            <p class="text-slate-300">Track crop health and land use</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="gallery-slide" style="background-image: url('https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=1200&h=600&fit=crop');">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end p-4 sm:p-8 pb-10 sm:pb-8">
+                        <div>
+                            <h3 class="text-2xl font-bold text-white">Climate Monitoring</h3>
+                            <p class="text-slate-300">Detect glaciers and environmental changes</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="gallery-slide" style="background-image: url('https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=1200&h=600&fit=crop');">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end p-4 sm:p-8 pb-10 sm:pb-8">
+                        <div>
+                            <h3 class="text-2xl font-bold text-white">Disaster Response</h3>
+                            <p class="text-slate-300">Rapid damage assessment from satellite data</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="gallery-slide" style="background-image: url('https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=1200&h=600&fit=crop');">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end p-4 sm:p-8 pb-10 sm:pb-8">
+                        <div>
+                            <h3 class="text-2xl font-bold text-white">Forest Monitoring</h3>
+                            <p class="text-slate-300">Track deforestation and conservation</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dots -->
+            <div class="absolute bottom-4 left-0 right-0 flex justify-center gap-2 z-20">
+                <button class="gallery-dot active" data-index="0"></button>
+                <button class="gallery-dot" data-index="1"></button>
+                <button class="gallery-dot" data-index="2"></button>
+                <button class="gallery-dot" data-index="3"></button>
+                <button class="gallery-dot" data-index="4"></button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Grid Section -->
+<section id="features" class="relative py-14 sm:py-24 bg-slate-950">
+    <div class="max-w-7xl mx-auto px-4">
+        <div class="text-center mb-10 sm:mb-16">
+            <h2 class="text-3xl md:text-5xl font-bold text-white mb-4 font-space-grotesk">Powerful Features</h2>
+            <p class="text-slate-400 text-lg max-w-2xl mx-auto">Everything you need to classify and understand satellite imagery</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Feature 1 -->
+            <div class="feature-card glass-card group h-full">
+                <div class="mb-4 p-3 bg-sky-500/10 rounded-lg w-fit">
+                    <svg class="w-6 h-6 text-sky-400" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z"/>
+                    </svg>
+                </div>
+                <h3 class="text-xl font-bold text-white mb-2">AI Classification</h3>
+                <p class="text-slate-400">State-of-the-art deep learning model trained on hundreds of thousands of satellite images</p>
+            </div>
+
+            <!-- Feature 2 -->
+            <div class="feature-card glass-card group h-full">
+                <div class="mb-4 p-3 bg-purple-500/10 rounded-lg w-fit">
+                    <svg class="w-6 h-6 text-purple-400" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                    </svg>
+                </div>
+                <h3 class="text-xl font-bold text-white mb-2">Explainability (XAI)</h3>
+                <p class="text-slate-400">LIME, SHAP, Score-CAM and six more - understand exactly why predictions are made</p>
+            </div>
+
+            <!-- Feature 3 -->
+            <div class="feature-card glass-card group h-full">
+                <div class="mb-4 p-3 bg-green-500/10 rounded-lg w-fit">
+                    <svg class="w-6 h-6 text-green-400" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                </div>
+                <h3 class="text-xl font-bold text-white mb-2">Real-time Inference</h3>
+                <p class="text-slate-400">Fast classification and explanation generation - process single or batch images</p>
+            </div>
+
+            <!-- Feature 4 -->
+            <div class="feature-card glass-card group h-full">
+                <div class="mb-4 p-3 bg-orange-500/10 rounded-lg w-fit">
+                    <svg class="w-6 h-6 text-orange-400" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm0-12.5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5-1.5-.67-1.5-1.5.67-1.5 1.5-1.5zm0 7c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3z"/>
+                    </svg>
+                </div>
+                <h3 class="text-xl font-bold text-white mb-2">Confidence Scores</h3>
+                <p class="text-slate-400">Get detailed confidence metrics for each prediction to assess reliability</p>
+            </div>
+
+            <!-- Feature 5 -->
+            <div class="feature-card glass-card group h-full">
+                <div class="mb-4 p-3 bg-pink-500/10 rounded-lg w-fit">
+                    <svg class="w-6 h-6 text-pink-400" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 9h-3v3h3v3h-3v-3H8v-3h3V9h3v3z"/>
+                    </svg>
+                </div>
+                <h3 class="text-xl font-bold text-white mb-2">Multi-Format Support</h3>
+                <p class="text-slate-400">Works with JPEG, PNG, and other common satellite image formats</p>
+            </div>
+
+            <!-- Feature 6 -->
+            <div class="feature-card glass-card group h-full">
+                <div class="mb-4 p-3 bg-indigo-500/10 rounded-lg w-fit">
+                    <svg class="w-6 h-6 text-indigo-400" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/>
+                    </svg>
+                </div>
+                <h3 class="text-xl font-bold text-white mb-2">Secure & Private</h3>
+                <p class="text-slate-400">Your data is encrypted and never shared - enterprise-grade security</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Stats Counter Section -->
+<section class="relative py-12 sm:py-20 bg-gradient-to-r from-sky-500/10 via-purple-500/10 to-pink-500/10 border-y border-white/5">
+    <div class="max-w-6xl mx-auto px-4">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+            <div class="stat-box">
+                <div class="text-3xl sm:text-4xl md:text-5xl font-bold text-sky-400 tabular-nums" data-target="46">0</div>
+                <p class="text-slate-300 mt-2">Scene Classes</p>
+            </div>
+            <div class="stat-box">
+                <div class="text-3xl sm:text-4xl md:text-5xl font-bold text-purple-400 tabular-nums" data-target="97">0</div>
+                <p class="text-slate-300 mt-2">% Accuracy</p>
+            </div>
+            <div class="stat-box">
+                <div class="text-3xl sm:text-4xl md:text-5xl font-bold text-pink-400 tabular-nums" data-target="109161">0</div>
+                <p class="text-slate-300 mt-2">+ Images Processed</p>
+            </div>
+            <div class="stat-box">
+                <div class="text-3xl sm:text-4xl md:text-5xl font-bold text-green-400 tabular-nums" data-target="9">0</div>
+                <p class="text-slate-300 mt-2">XAI Methods</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- How It Works Section -->
+<section id="how-it-works" class="relative py-14 sm:py-24 bg-slate-950">
+    <div class="max-w-6xl mx-auto px-4">
+        <div class="text-center mb-10 sm:mb-16">
+            <h2 class="text-3xl md:text-5xl font-bold text-white mb-4 font-space-grotesk">How It Works</h2>
+            <p class="text-slate-400 text-lg">Three simple steps to classify satellite imagery</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 relative">
+            <!-- Step 1 -->
+            <div class="step-card-premium">
+                <div class="step-number-circle">1</div>
+                <h3 class="text-xl sm:text-2xl font-bold text-white mb-3 mt-8">Upload Image</h3>
+                <p class="text-slate-400 leading-relaxed">Select a satellite image from your device or from the web. Supports multiple formats and sizes.</p>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="step-card-premium">
+                <div class="step-number-circle">2</div>
+                <h3 class="text-xl sm:text-2xl font-bold text-white mb-3 mt-8">AI Classifies</h3>
+                <p class="text-slate-400 leading-relaxed">Our advanced model instantly analyzes the image and predicts the scene category with confidence scores.</p>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="step-card-premium">
+                <div class="step-number-circle">3</div>
+                <h3 class="text-xl sm:text-2xl font-bold text-white mb-3 mt-8">Explore XAI</h3>
+                <p class="text-slate-400 leading-relaxed">View visual explanations showing exactly which regions drove the model's decision.</p>
+            </div>
+
+            <!-- Connecting Line -->
+            <div class="hidden md:block absolute top-20 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-sky-500/30 to-transparent"></div>
+        </div>
+
+        <!-- CTA -->
+        <div class="text-center mt-10 sm:mt-16">
+            <a href="{% if current_user.is_authenticated %}{{ url_for('prediction.single') }}{% else %}{{ url_for('auth.signup') }}{% endif %}" class="btn-primary btn-lg">
+                Start Classifying Now
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Use Cases Section -->
+<section id="use-cases" class="relative py-14 sm:py-24 bg-gradient-to-b from-slate-950 to-slate-900">
+    <div class="max-w-7xl mx-auto px-4">
+        <div class="text-center mb-10 sm:mb-16">
+            <h2 class="text-3xl md:text-5xl font-bold text-white mb-4 font-space-grotesk">Use Cases</h2>
+            <p class="text-slate-400 text-lg max-w-2xl mx-auto">Discover how organizations use satellite imagery classification</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <!-- Use Case 1 -->
+            <div class="use-case-card" style="background-image: linear-gradient(135deg, rgba(0,100,80,0.6), rgba(0,80,100,0.5)), url('https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=600&h=400&fit=crop'); background-size: cover; background-position: center;">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent"></div>
+                <div class="absolute bottom-0 left-0 right-0 p-6 z-10">
+                    <h3 class="text-xl font-bold text-white">Environmental Monitoring</h3>
+                    <p class="text-slate-300 text-sm">Track ecosystem changes and conservation</p>
+                </div>
+            </div>
+
+            <!-- Use Case 2 -->
+            <div class="use-case-card" style="background-image: linear-gradient(135deg, rgba(100,50,0,0.6), rgba(80,40,0,0.5)), url('https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=600&h=400&fit=crop'); background-size: cover; background-position: center;">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent"></div>
+                <div class="absolute bottom-0 left-0 right-0 p-6 z-10">
+                    <h3 class="text-xl font-bold text-white">Disaster Response</h3>
+                    <p class="text-slate-300 text-sm">Rapid damage assessment and aid coordination</p>
+                </div>
+            </div>
+
+            <!-- Use Case 3 -->
+            <div class="use-case-card" style="background-image: linear-gradient(135deg, rgba(0,50,100,0.6), rgba(50,100,150,0.5)), url('https://images.unsplash.com/photo-1449844908441-8829872d2607?w=600&h=400&fit=crop'); background-size: cover; background-position: center;">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent"></div>
+                <div class="absolute bottom-0 left-0 right-0 p-6 z-10">
+                    <h3 class="text-xl font-bold text-white">Urban Planning</h3>
+                    <p class="text-slate-300 text-sm">Analyze development and infrastructure</p>
+                </div>
+            </div>
+
+            <!-- Use Case 4 -->
+            <div class="use-case-card" style="background-image: linear-gradient(135deg, rgba(100,80,0,0.6), rgba(80,100,50,0.5)), url('https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=600&h=400&fit=crop'); background-size: cover; background-position: center;">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent"></div>
+                <div class="absolute bottom-0 left-0 right-0 p-6 z-10">
+                    <h3 class="text-xl font-bold text-white">Agriculture</h3>
+                    <p class="text-slate-300 text-sm">Optimize crop production and land use</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Final CTA Section -->
+<section class="relative py-12 sm:py-20 bg-gradient-to-r from-sky-600/20 to-purple-600/20 border-y border-white/10">
+    <div class="max-w-4xl mx-auto px-4 text-center">
+        <h2 class="text-3xl sm:text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-6 font-space-grotesk">Ready to Get Started?</h2>
+        <p class="text-slate-300 text-lg mb-8 max-w-2xl mx-auto">
+            Join thousands of researchers and organizations using MLRSNet to understand satellite imagery.
+        </p>
+        <div class="flex flex-col sm:flex-row gap-4 justify-center">
+            <a href="{% if current_user.is_authenticated %}{{ url_for('prediction.single') }}{% else %}{{ url_for('auth.signup') }}{% endif %}" class="btn-primary btn-lg">
+                Get Started Now
+            </a>
+            <a href="#features" class="btn-secondary btn-lg">
+                Learn More
+            </a>
+        </div>
+    </div>
+</section>
+
+<script src="{{ url_for('static', filename='js/landing.js') }}"></script>
+
+{% endblock %}

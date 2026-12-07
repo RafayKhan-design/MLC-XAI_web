@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="py-8 sm:py-12 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <h1 class="text-3xl sm:text-4xl font-black text-white mb-1">Dashboard</h1>
+    <p class="text-slate-400 mb-8">Based on your latest 30 saved predictions.</p>
+
+    <div id="empty" class="hidden shell-card p-8 sm:p-12 text-center">
+      <p class="text-xl text-white font-semibold mb-2">No predictions yet</p>
+      <p class="text-slate-400 mb-5">Classify an image and your statistics will appear here.</p>
+      <a href="{{ url_for('prediction.single') }}" class="btn-primary">Go to Classify</a>
+    </div>
+
+    <div id="content" class="hidden space-y-6">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="shell-card p-4 sm:p-5"><p class="text-xs sm:text-sm text-slate-400">Total predictions</p><p id="k-total" class="text-2xl sm:text-3xl font-bold text-white">0</p></div>
+        <div class="shell-card p-4 sm:p-5"><p class="text-xs sm:text-sm text-slate-400">Unique classes</p><p id="k-unique" class="text-2xl sm:text-3xl font-bold text-white">0</p></div>
+        <div class="shell-card p-4 sm:p-5"><p class="text-xs sm:text-sm text-slate-400">Avg confidence</p><p id="k-avg" class="text-2xl sm:text-3xl font-bold text-cyan-300">0%</p></div>
+        <div class="shell-card p-4 sm:p-5"><p class="text-xs sm:text-sm text-slate-400">High confidence (&ge;80%)</p><p id="k-high" class="text-2xl sm:text-3xl font-bold text-emerald-300">0</p></div>
+      </div>
+
+      <div class="grid lg:grid-cols-2 gap-4 sm:gap-6">
+        <div class="shell-card p-4 sm:p-6 min-w-0"><h2 class="text-lg font-bold text-white mb-3">Top classes</h2><div class="relative h-64 sm:h-72"><canvas id="c-class"></canvas></div></div>
+        <div class="shell-card p-4 sm:p-6 min-w-0"><h2 class="text-lg font-bold text-white mb-3">Confidence distribution</h2><div class="relative h-64 sm:h-72"><canvas id="c-conf"></canvas></div></div>
+      </div>
+      <div class="shell-card p-4 sm:p-6 min-w-0"><h2 class="text-lg font-bold text-white mb-3">Predictions per day</h2><div class="relative h-56 sm:h-64"><canvas id="c-day"></canvas></div></div>
+
+      <div class="shell-card p-4 sm:p-6">
+        <h2 class="text-lg font-bold text-white mb-3">Recent predictions</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead><tr class="text-left text-slate-400 border-b border-white/10"><th class="py-2 pr-3 font-medium">Class</th><th class="py-2 pr-3 font-medium">Confidence</th><th class="py-2 font-medium">When</th></tr></thead>
+            <tbody id="recent" class="text-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <p id="error" class="hidden text-red-300">Could not load dashboard data.</p>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+(async function () {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let d;
+  try { d = await (await fetch('/api/dashboard')).json(); } catch (e) { $('error').classList.remove('hidden'); return; }
+  if (!d.total) { $('empty').classList.remove('hidden'); return; }
+  $('content').classList.remove('hidden');
+  $('k-total').textContent = d.total;
+  $('k-unique').textContent = d.unique_classes;
+  $('k-avg').textContent = Number(d.avg_confidence).toFixed(1) + '%';
+  $('k-high').textContent = d.high_confidence;
+  const pretty = s => s.replace(/_/g, ' ');
+  if (window.Chart) {
+    Chart.defaults.color = '#94a3b8';
+    Chart.defaults.borderColor = 'rgba(255,255,255,0.08)';
+    Chart.defaults.font.family = 'Inter, sans-serif';
+    const base = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } };
+    const top = (d.by_class || []).slice().sort((a, b) => b.count - a.count).slice(0, 8);
+    new Chart($('c-class'), { type: 'bar', data: { labels: top.map(x => pretty(x.class_name)), datasets: [{ data: top.map(x => x.count), backgroundColor: '#22d3ee', borderRadius: 4 }] },
+      options: { ...base, indexAxis: 'y', scales: { x: { beginAtZero: true, ticks: { precision: 0 } }, y: { ticks: { autoSkip: false } } } } });
+    new Chart($('c-conf'), { type: 'bar', data: { labels: d.confidence_bins.map(b => b.range), datasets: [{ data: d.confidence_bins.map(b => b.count), backgroundColor: '#3b82f6', borderRadius: 4 }] },
+      options: { ...base, scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { ticks: { maxRotation: 60, autoSkip: true } } } } });
+    new Chart($('c-day'), { type: 'line', data: { labels: d.per_day.map(x => x.date), datasets: [{ data: d.per_day.map(x => x.count), borderColor: '#34d399', backgroundColor: 'rgba(52,211,153,.15)', fill: true, tension: .3, pointRadius: 3 }] },
+      options: { ...base, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } } });
+  }
+  $('recent').innerHTML = (d.recent || []).slice().reverse().map(r => `<tr class="border-b border-white/5"><td class="py-2 pr-3 capitalize break-words">${esc(pretty(r.class_name))}</td><td class="py-2 pr-3 text-cyan-300 whitespace-nowrap">${Number(r.confidence).toFixed(1)}%</td><td class="py-2 text-slate-400 whitespace-nowrap">${esc(new Date(r.created_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }))}</td></tr>`).join('');
+})();
+</script>
+{% endblock %}

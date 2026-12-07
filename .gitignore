@@ -1,0 +1,132 @@
+
+# ==========================================
+# PYTHON
+# ==========================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Python build / packaging
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+venv/
+ENV/
+env/
+.venv/
+
+# ==========================================
+# NODE.JS / REACT
+# ==========================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Frontend build outputs
+dist/
+build/
+
+# Frontend caches
+.cache/
+.parcel-cache/
+
+# ==========================================
+# ENVIRONMENT VARIABLES
+# ==========================================
+.env
+.env.*
+!.env.example
+
+# ==========================================
+# IDE / EDITORS
+# ==========================================
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# ==========================================
+# FLASK
+# ==========================================
+instance/
+
+# ==========================================
+# DATABASES
+# ==========================================
+*.db
+
+# ==========================================
+# UPLOADS
+# ==========================================
+uploads/
+
+# ==========================================
+# MODEL WEIGHTS
+# ==========================================
+*.pth
+*.pt
+*.h5
+*.onnx
+
+# Keep deployed model (Git LFS)
+!model_saved/MLRSNet/fold_1.pth
+
+# ==========================================
+# DATASETS
+# ==========================================
+splits/
+
+# ==========================================
+# LOGS
+# ==========================================
+*.log
+logs/
+
+# ==========================================
+# NOTEBOOKS / DOCUMENTATION NOT DEPLOYED
+# ==========================================
+Architecture.ipynb
+IMPLEMENTATION_COMPLETE.md
+IMPLEMENTATION_SUMMARY.md
+LANDING_PAGE_GUIDE.md
+LANDING_PAGE_VISUAL.md
+QUICK_START.md
+Prompt.txt
+test_endpoint.py
+cv_results_MLRSNet/
+
+# ==========================================
+# OLD / UNUSED FRONTEND FILES
+# ==========================================
+templates/base_old.html
+templates/landing_old.html
+static/js/batch.html
+static/js/main.js
+static/js/single.js
+
+# ==========================================
+# OPERATING SYSTEM
+# ==========================================
+.DS_Store
+Thumbs.db
+
+.env.example
+model_saved/MLRSNet/fold_1.pth

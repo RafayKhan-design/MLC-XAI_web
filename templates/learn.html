@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Learn{% endblock %}
+{% block content %}
+{% set methods = [
+ ('Saliency','Gradient','Measures how much the predicted score changes if each pixel changes a little.','Bright pixels are the ones the prediction is most sensitive to. Expect sharp, noisy edges.'),
+ ('Gradient × Input','Gradient','Multiplies the gradient by the pixel value, so bright, important pixels stand out.','Bright regions contributed most; dark areas barely mattered. Cleaner than plain saliency.'),
+ ('DeepLIFT','Attribution','Compares the activations of the image to a neutral baseline and distributes the difference to pixels.','Warm colours pushed the model towards its answer relative to a blank image.'),
+ ('Integrated Gradients','Attribution','Accumulates gradients along a path from a blank baseline to the real image.','Smoother and more faithful than saliency; highlighted areas are the evidence for the class.'),
+ ('SmoothGrad','Gradient','Averages saliency over many noisy copies of the image to remove noise.','Look for stable, blob-like regions rather than speckles.'),
+ ('SHAP','Game theory','Estimates each region\'s fair share of the prediction using Shapley values.','Red areas support the predicted class, blue areas argue against it.'),
+ ('Score-CAM','Activation map','Weights the network\'s feature maps by how much each one raises the class score, no gradients needed.','A coarse heat blob over the objects or texture that define the scene.'),
+ ('Occlusion','Perturbation','Slides a grey patch over the image and records how much the confidence drops.','Hot spots are areas where hiding the image hurts the prediction the most.'),
+ ('LIME','Perturbation','Fits a simple local model on randomly masked versions of the image.','Highlighted segments are the superpixels that best explain the prediction.')
+] %}
+<div class="py-8 sm:py-12 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
+
+    <header class="text-center">
+      <h1 class="text-3xl sm:text-5xl font-black text-white mb-4">Learn</h1>
+      <p class="text-slate-300 text-base sm:text-lg max-w-2xl mx-auto">MLC-XAI classifies satellite imagery into {{ config.CLASS_NAMES|length }} land-use scene categories from the MLRSNet dataset, and shows <em>why</em> the model made each decision.</p>
+      <nav class="mt-6 flex flex-wrap justify-center gap-2 text-sm">
+        <a href="#how" class="chip">How it works</a><a href="#methods" class="chip">XAI methods</a><a href="#classes" class="chip">Scene classes</a><a href="#accounts" class="chip">Accounts</a>
+      </nav>
+    </header>
+
+    <section id="how" class="shell-card p-5 sm:p-8">
+      <h2 class="text-2xl font-bold text-white mb-4">How it works</h2>
+      <ol class="grid sm:grid-cols-3 gap-4 text-sm text-slate-300">
+        <li class="rounded-xl bg-white/5 p-4"><span class="text-cyan-300 font-bold">1. Upload</span><br>Drop a PNG or JPG satellite scene.</li>
+        <li class="rounded-xl bg-white/5 p-4"><span class="text-cyan-300 font-bold">2. Classify</span><br>A deep network predicts the scene class with a confidence score.</li>
+        <li class="rounded-xl bg-white/5 p-4"><span class="text-cyan-300 font-bold">3. Explain</span><br>Researchers get heatmaps showing which pixels drove the prediction.</li>
+      </ol>
+    </section>
+
+    <section id="methods">
+      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-2">The 9 XAI methods</h2>
+      <p class="text-slate-400 mb-6">A heatmap overlays the image: warm (red/yellow) areas had the most influence on the predicted class, cool areas had little. Different methods can disagree, so compare them.</p>
+      <div class="grid md:grid-cols-2 gap-4">
+        {% for name, kind, what, read in methods %}
+        <article class="shell-card p-5 min-w-0">
+          <div class="flex items-center justify-between gap-3 mb-2">
+            <h3 class="text-lg font-bold text-white">{{ name }}</h3>
+            <span class="chip shrink-0">{{ kind }}</span>
+          </div>
+          <p class="text-sm text-slate-300 mb-2">{{ what }}</p>
+          <p class="text-sm text-slate-400"><span class="text-cyan-300 font-medium">How to read it:</span> {{ read }}</p>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section id="classes">
+      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-2">{{ config.CLASS_NAMES|length }} scene classes</h2>
+      <p class="text-slate-400 mb-4">The model recognises these categories.</p>
+      <div class="flex flex-wrap gap-2">
+        {% for c in config.CLASS_NAMES %}<span class="chip capitalize">{{ c|replace('_',' ') }}</span>{% endfor %}
+      </div>
+    </section>
+
+    <section id="accounts" class="grid md:grid-cols-2 gap-4">
+      <div class="shell-card p-5 sm:p-6">
+        <h2 class="text-xl font-bold text-white mb-2">General user</h2>
+        <p class="text-sm text-slate-300">Fast classification: predicted class, confidence and top-5 probabilities, plus a saved history and dashboard.</p>
+      </div>
+      <div class="shell-card p-5 sm:p-6 border-cyan-400/30">
+        <h2 class="text-xl font-bold text-cyan-300 mb-2">Researcher</h2>
+        <p class="text-sm text-slate-300">Everything above, plus all nine XAI heatmaps for every image so you can audit the model's reasoning.</p>
+      </div>
+    </section>
+
+    <section class="text-center">
+      {% if current_user.is_authenticated %}
+      <a href="{{ url_for('prediction.single') }}" class="btn-primary btn-lg">Try it on an image</a>
+      {% else %}
+      <a href="{{ url_for('auth.signup') }}" class="btn-primary btn-lg">Create a free account</a>
+      <p class="text-sm text-slate-400 mt-3">Already registered? <a href="{{ url_for('auth.login') }}" class="text-cyan-300 hover:underline">Log in</a></p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,31 @@
+/* App shell: navbar, user menu, footer helpers */
+.logo-badge{display:inline-flex;align-items:center;justify-content:center;width:2.25rem;height:2.25rem;border-radius:.75rem;
+  background:linear-gradient(135deg,rgba(34,211,238,.18),rgba(59,130,246,.18));border:1px solid rgba(34,211,238,.35);
+  box-shadow:0 0 18px rgba(34,211,238,.18)}
+.logo-badge-sm{width:1.9rem;height:1.9rem;border-radius:.6rem}
+.shell-link{position:relative;padding:.45rem .75rem;border-radius:.5rem;color:#cbd5e1;font-weight:500;font-size:.92rem;transition:color .2s,background .2s;white-space:nowrap}
+.shell-link:hover{color:#67e8f9;background:rgba(255,255,255,.05)}
+.shell-link.is-active{color:#22d3ee;background:rgba(34,211,238,.1);box-shadow:inset 0 -2px 0 #22d3ee}
+.mobile-link{display:block;padding:.65rem .75rem;border-radius:.5rem;color:#cbd5e1;font-weight:500}
+.mobile-link:hover{background:rgba(255,255,255,.05);color:#67e8f9}
+.mobile-link.is-active{color:#22d3ee;background:rgba(34,211,238,.1)}
+.user-btn{display:inline-flex;align-items:center;gap:.5rem;padding:.25rem .6rem .25rem .3rem;border-radius:9999px;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);transition:all .2s;cursor:pointer}
+.user-btn:hover{border-color:rgba(34,211,238,.5);background:rgba(255,255,255,.1)}
+.avatar{display:inline-flex;align-items:center;justify-content:center;width:1.9rem;height:1.9rem;border-radius:9999px;
+  background:linear-gradient(135deg,#06b6d4,#3b82f6);color:#fff;font-weight:700;font-size:.85rem}
+.role-badge{font-size:.7rem;padding:.12rem .5rem;border-radius:9999px;border:1px solid rgba(148,163,184,.5);color:#cbd5e1;white-space:nowrap}
+.role-badge.is-researcher{border-color:rgba(34,211,238,.5);color:#67e8f9}
+.user-dropdown{position:absolute;right:0;top:calc(100% + .6rem);width:16rem;max-width:calc(100vw - 2rem);border-radius:.9rem;
+  background:rgba(15,23,42,.97);border:1px solid rgba(255,255,255,.12);box-shadow:0 20px 50px rgba(0,0,0,.5);overflow:hidden;z-index:60}
+.dd-item{display:block;padding:.6rem 1rem;color:#cbd5e1;font-size:.9rem;transition:background .15s}
+.dd-item:hover{background:rgba(255,255,255,.06);color:#67e8f9}
+.btn-logout{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;padding:.55rem 1.1rem;border-radius:.5rem;
+  background:#dc2626;color:#fff;font-weight:600;font-size:.9rem;transition:background .2s,box-shadow .2s}
+.btn-logout:hover{background:#b91c1c;box-shadow:0 8px 20px rgba(220,38,38,.35)}
+.shell-card{border-radius:1rem;border:1px solid rgba(255,255,255,.1);background:rgba(15,23,42,.55);backdrop-filter:blur(8px)}
+.chip{display:inline-block;padding:.25rem .65rem;border-radius:9999px;font-size:.78rem;color:#a5f3fc;background:rgba(34,211,238,.08);border:1px solid rgba(34,211,238,.2)}
+html{scroll-behavior:smooth}
+[id]{scroll-margin-top:5rem}
+body{overflow-x:hidden}
+.footer-base{background:#0b1220!important}body{background-color:#0b1220}

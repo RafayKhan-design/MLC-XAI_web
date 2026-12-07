@@ -1,0 +1,83 @@
+<!-- Prediction history of the logged-in user (shared by Classify and Batch) -->
+<div id="historySection" class="rounded-2xl p-5 sm:p-8 backdrop-blur-md border border-white/10 bg-slate-900/50 shadow-xl mt-6">
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-2">
+        <h2 class="text-xl sm:text-2xl font-bold text-white min-w-0">Prediction History</h2>
+        <button id="clearHistoryBtn" type="button"
+                class="hidden px-3 py-1 text-xs font-semibold whitespace-nowrap text-slate-50 bg-red-600 hover:bg-red-700 rounded">Clear all</button>
+    </div>
+    <p class="text-xs text-slate-500 mb-4">Your latest predictions (up to 30), newest first. Only you can see them.</p>
+    <div id="historyList" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4"></div>
+    <p id="historyEmpty" class="text-slate-400 mt-2 break-words">No predictions yet. Classify an image and it will appear here.</p>
+</div>
+
+<script>
+(function () {
+    const list = document.getElementById('historyList');
+    const empty = document.getElementById('historyEmpty');
+    const clearBtn = document.getElementById('clearHistoryBtn');
+
+    function label(name) {
+        return String(name || '').replace(/_/g, ' ');
+    }
+
+    function card(item) {
+        const el = document.createElement('article');
+        el.className = 'history-card';
+
+        const img = document.createElement('img');
+        img.className = 'history-thumb';
+        img.alt = label(item.class_name);
+        if (item.image_base64) img.src = 'data:image/jpeg;base64,' + item.image_base64;
+
+        const meta = document.createElement('div');
+        meta.className = 'history-meta';
+        const title = document.createElement('h4');
+        title.textContent = label(item.class_name);
+        const conf = document.createElement('p');
+        conf.textContent = 'Confidence: ' + item.confidence + '%';
+        const when = document.createElement('p');
+        when.textContent = new Date(item.created_at).toLocaleString();
+        meta.append(title, conf, when);
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'history-delete';
+        del.setAttribute('aria-label', 'Delete this prediction');
+        del.textContent = '×';
+        del.addEventListener('click', async () => {
+            const r = await fetch('/api/history/' + item.id, { method: 'DELETE' });
+            if (r.ok) refreshHistory();
+        });
+
+        el.append(img, meta, del);
+        return el;
+    }
+
+    async function refreshHistory() {
+        let items;
+        try {
+            const r = await fetch('/api/history?limit=30', { cache: 'no-store' });
+            if (!r.ok) throw new Error(r.status);
+            items = (await r.json()).history || [];
+        } catch (e) {
+            empty.textContent = 'Could not load your history right now.';
+            empty.classList.remove('hidden');
+            return;
+        }
+        list.replaceChildren(...items.map(card));
+        empty.textContent = 'No predictions yet. Classify an image and it will appear here.';
+        empty.classList.toggle('hidden', items.length > 0);
+        clearBtn.classList.toggle('hidden', items.length === 0);
+    }
+
+    clearBtn.addEventListener('click', async () => {
+        if (!confirm('Delete all your saved predictions? This cannot be undone.')) return;
+        const r = await fetch('/api/history', { method: 'DELETE' });
+        if (r.ok) refreshHistory();
+    });
+
+    // The Classify and Batch pages call this when a classification finishes
+    window.refreshHistory = refreshHistory;
+    refreshHistory();
+})();
+</script>

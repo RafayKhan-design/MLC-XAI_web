@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+
+{% block title %}Batch Classification - MLC-XAI{% endblock %}
+
+{% block content %}
+<div class="min-h-screen py-8 sm:py-12 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+        <!-- Header -->
+        <div class="mb-8 sm:mb-12 text-center">
+            <h1 class="text-3xl sm:text-4xl md:text-5xl font-black text-white mb-4 break-words">Batch Image Classification</h1>
+            {% if current_user.is_researcher %}
+            <p class="text-slate-300 text-base sm:text-lg max-w-2xl mx-auto">Upload up to 5 satellite images — results and XAI explanations stream in as each image is analysed</p>
+            {% else %}
+            <p class="text-slate-300 text-base sm:text-lg max-w-2xl mx-auto">Upload up to 5 satellite images and get a classification for each one</p>
+            {% endif %}
+        </div>
+
+        <!-- Upload Card -->
+        <div class="rounded-2xl p-5 sm:p-8 backdrop-blur-md border border-white/10 bg-slate-900/50 shadow-xl mb-8">
+            <h2 class="text-xl sm:text-2xl font-bold text-white mb-4 sm:mb-6">Upload Satellite Images</h2>
+
+            <form id="batchForm" enctype="multipart/form-data">
+                <!-- Drop Zone -->
+                <div id="batchDropZone"
+                     class="relative border-2 border-dashed border-cyan-500/30 hover:border-cyan-500/60
+                            rounded-xl p-6 sm:p-12 text-center cursor-pointer transition-all
+                            bg-gradient-to-br from-cyan-600/5 to-blue-600/5 group">
+                    <input type="file" id="batchFileInput" name="files"
+                           accept=".png,.jpg,.jpeg,image/png,image/jpeg,image/jpg"
+                           multiple class="hidden">
+
+                    <div class="space-y-4">
+                        <div class="relative h-16 w-16 mx-auto">
+                            <!-- hover icon -->
+                            <svg class="absolute inset-0 w-16 h-16 text-cyan-400 opacity-0 group-hover:opacity-100 transition"
+                                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                      d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                            </svg>
+                            <!-- default icon -->
+                            <svg class="absolute inset-0 w-16 h-16 text-slate-400 group-hover:opacity-0 transition"
+                                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                      d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="text-lg font-semibold text-slate-100">Drag &amp; drop your images</p>
+                            <p class="text-sm text-slate-400 mt-1">or click to browse files</p>
+                        </div>
+                        <p class="text-xs text-slate-500">PNG, JPG, JPEG • Max 10 MB each • Up to 5 images</p>
+                    </div>
+                </div>
+
+                <!-- Selected Files List -->
+                <div id="fileList" class="hidden mt-6">
+                    <p class="text-sm font-semibold text-slate-400 mb-3 uppercase tracking-wider">Selected Files</p>
+                    <div id="files" class="space-y-2"></div>
+                </div>
+
+                <!-- Status / Error Message -->
+                <div id="statusMessage" class="hidden mt-4 p-4 rounded-lg bg-red-950/50 border border-red-500/50 text-red-200">
+                    <p id="statusText"></p>
+                </div>
+
+                <!-- Submit Button -->
+                <button type="submit" id="batchSubmitBtn" disabled
+                        class="w-full mt-6 px-4 sm:px-6 py-3
+                               bg-gradient-to-r from-cyan-500 to-sky-500
+                               hover:from-cyan-600 hover:to-sky-600
+                               text-white font-semibold rounded-lg transition
+                               shadow-lg shadow-cyan-500/30
+                               flex items-center justify-center gap-2
+                               disabled:opacity-50 disabled:cursor-not-allowed">
+                    <!-- default label -->
+                    <svg id="batchBtnIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                    <span id="batchBtnText">Classify Images</span>
+
+                    <!-- loader state -->
+                    <span id="batchBtnLoader" class="hidden flex items-center gap-2">
+                        <svg class="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10"
+                                    stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor"
+                                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/>
+                        </svg>
+                        Classifying…
+                    </span>
+                </button>
+            </form>
+        </div>
+
+        <!-- Results Section (shown once streaming begins) -->
+        <div id="batchResults" class="hidden space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-xl sm:text-2xl font-bold text-white">Classification Results</h2>
+                <!-- live XAI progress badge -->
+                <span id="xaiProgressBadge" class="hidden text-xs font-semibold px-3 py-1 rounded-full
+                       bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 animate-pulse">
+                    ⏳ Computing XAI…
+                </span>
+            </div>
+
+            <!-- Cards Grid — populated dynamically by batch.js -->
+            <div id="resultsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </div>
+
+        <!-- History Card -->
+        {% include 'partials/history.html' %}
+
+    </div><!-- /max-w-7xl -->
+</div><!-- /min-h-screen -->
+
+<!-- Lightbox Modal (same as single.html) -->
+<div id="lightbox"
+     class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div class="relative max-w-full sm:max-w-4xl max-h-[90vh]">
+        <img id="lightboxImage" src="" alt="Enlarged view"
+             class="max-w-full max-h-[90vh] object-contain rounded-lg">
+        <button id="closeLightbox"
+                class="absolute top-2 right-2 sm:top-4 sm:right-4 bg-red-600 hover:bg-red-700 text-white rounded-full p-2 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+        </button>
+    </div>
+</div>
+
+<style>
+/* File-item row — matches single.html's file list aesthetic */
+.file-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: 0.625rem;
+    background: rgba(30, 41, 59, 0.5);   /* slate-800/50 */
+    border: 1px solid rgba(71, 85, 105, 0.4);
+    font-size: 0.875rem;
+}
+.file-name  { color: #cbd5e1; /* slate-300 */ font-weight: 500; flex: 1; min-width: 0; overflow-wrap: anywhere; word-break: break-all; line-height: 1.3; }
+.file-size  { color: #64748b; /* slate-500 */ margin-right: 0.25rem; white-space: nowrap; flex-shrink: 0; }
+#files .file-item > div { flex-shrink: 0; }
+#resultsGrid > * { min-width: 0; }
+#resultsGrid .xai-grid > * { min-width: 0; }
+#resultsGrid .xai-label { overflow-wrap: anywhere; line-height: 1.25; }
+#resultsGrid .batch-name { overflow-wrap: anywhere; word-break: break-all; }
+#resultsGrid .batch-class { overflow-wrap: anywhere; }
+
+/* Drop zone active highlight */
+#batchDropZone.dragover {
+    border-color: rgba(6, 182, 212, 0.7);
+    background: rgba(6, 182, 212, 0.07);
+}
+
+/* Batch result card — same glassmorphism as single.html */
+.batch-card {
+    border-radius: 1rem;
+    overflow: hidden;
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.08);
+    background: rgba(15, 23, 42, 0.55);   /* slate-900/55 */
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    transition: border-color 0.2s;
+}
+.batch-card:hover { border-color: rgba(6,182,212,0.25); }
+
+/* Confidence bar track */
+.conf-track {
+    height: 0.5rem;
+    border-radius: 9999px;
+    overflow: hidden;
+    background: rgba(51,65,85,0.7);   /* slate-700/70 */
+}
+.conf-fill {
+    height: 100%;
+    border-radius: 9999px;
+    background: linear-gradient(to right, #22d3ee, #0ea5e9);
+    box-shadow: 0 0 10px rgba(6,182,212,0.4);
+    transition: width 0.7s ease;
+}
+
+/* XAI expand button — mirrors single.html sidebar buttons */
+.xai-toggle-btn {
+    width: 100%;
+    margin-top: 1rem;
+    padding: 0.55rem 1rem;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #94a3b8;
+    background: rgba(30,41,59,0.6);
+    border: 1px solid rgba(71,85,105,0.4);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+    text-align: center;
+}
+.xai-toggle-btn:hover {
+    background: rgba(51,65,85,0.7);
+    color: #e2e8f0;
+    border-color: rgba(6,182,212,0.35);
+}
+
+/* XAI image hover in grid */
+.xai-thumb {
+    width: 100%;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+.xai-thumb:hover {
+    transform: scale(1.04);
+    box-shadow: 0 0 18px rgba(6,182,212,0.3);
+}
+
+/* Fade-in animation — same keyframes as single.html */
+@keyframes cardFadeIn {
+    from { opacity: 0; transform: translateY(10px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0)   scale(1); }
+}
+.card-fade-in { animation: cardFadeIn 0.35s ease-out both; }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/batch.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    initBatchPage();
+});
+</script>
+{% endblock %}
