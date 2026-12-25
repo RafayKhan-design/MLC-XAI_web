@@ -1,7 +1,4 @@
-"""
-MLRSNet Remote Sensing Image Classification Web Application
-Entry point for the Flask application.
-"""
+
 
 import os
 from app import create_app, db
